@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HW Tracker</title>
+
+<!-- PWA Manifest & Theme Settings -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F1724">
+<link rel="apple-touch-icon" href="icon-192.png">
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0F1724;
+    --surface: #1A2436;
+    --surface2: #222F45;
+    --border: #2C3E58;
+    --accent: #6C63FF;
+    --accent-dim: rgba(108,99,255,0.15);
+    --accent-glow: rgba(108,99,255,0.35);
+    --done: #00D9A3;
+    --done-dim: rgba(0,217,163,0.12);
+    --warn: #FFB347;
+    --text: #E8EDF5;
+    --text2: #8A9BB5;
+    --text3: #4A5E7A;
+    --red: #FF5E7A;
+    --red-dim: rgba(255,94,122,0.12);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 20px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 100;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+  }
+  .header-title span { color: var(--accent); }
+  .btn-add-chapter {
+    background: var(--accent);
+    border: none;
+    color: #fff;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity .15s;
+  }
+  .btn-add-chapter:active { opacity: .75; }
+
+  .btn-back {
+    display: none;
+    width: 32px; height: 32px;
+    border: none;
+    border-radius: 10px;
+    align-items: center; justify-content: center;
+    cursor: pointer;
+    background: var(--surface2);
+    color: var(--text);
+    transition: opacity .15s;
+  }
+  .btn-back:active { opacity: .7; }
+
+  /* ── MAIN ── */
+  .main { padding: 16px 20px 120px; display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── SUBJECT CARD ── */
+  .subject-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: border-color .2s, transform .1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .subject-card:active { transform: scale(0.98); border-color: var(--accent); }
+  .sub-info { display: flex; flex-direction: column; gap: 6px; }
+  .sub-title { font-size: 18px; font-weight: 700; color: var(--text); }
+  .sub-stats { font-size: 13px; color: var(--text2); font-weight: 500; }
+  .sub-icon { color: var(--text2); transition: color .2s; }
+  .subject-card:hover .sub-icon { color: var(--accent); }
+
+  .sub-actions { display: flex; align-items: center; gap: 10px; }
+
+  /* ── CHAPTER CARD ── */
+  .chapter-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    transition: border-color .2s;
+  }
+  .chapter-card.has-selection { border-color: var(--accent); }
+
+  .chapter-header {
+    padding: 16px 18px 14px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chapter-meta { flex: 1; min-width: 0; }
+  .chapter-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .chapter-name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chapter-subtitle {
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 3px;
+  }
+
+  .chapter-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .chevron {
+    width: 28px; height: 28px;
+    background: var(--surface2);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .25s, background .2s;
+    color: var(--text2);
+  }
+  .chapter-card.open .chevron { transform: rotate(180deg); background: var(--accent-dim); color: var(--accent); }
+
+  .btn-icon {
+    width: 28px; height: 28px;
+    border: none;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: opacity .15s, background .2s;
+    font-size: 14px;
+    color: var(--text2);
+    background: var(--surface2);
+  }
+  .btn-icon:active { opacity: .6; }
+  .btn-icon.danger:hover { background: var(--red-dim); color: var(--red); }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar-wrap {
+    margin: 0 18px 14px;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent), var(--done));
+    transition: width .4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ── BODY (collapsible) ── */
+  .chapter-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height .3s cubic-bezier(.4,0,.2,1);
+  }
+  .chapter-card.open .chapter-body { max-height: 2000px; }
+  .chapter-body-inner { padding: 0 18px 18px; }
+
+  /* ── TIME STATS ROW ── */
+  .stats-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-pill {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 12px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-pill .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .stat-pill .lbl { font-size: 10px; color: var(--text2); margin-top: 2px; text-transform: uppercase; letter-spacing: .6px; }
+  .stat-pill.accent .val { color: var(--accent); }
+  .stat-pill.done .val { color: var(--done); }
+  .stat-pill.warn .val { color: var(--warn); }
+
+  /* ── SECTION LABEL ── */
+  .section-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    margin-bottom: 10px;
+  }
+
+  /* ── QUESTION CHIPS ── */
+  .chips-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .chip {
+    width: 44px; height: 44px;
+    border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    transition: all .15s;
+    -webkit-tap-highlight-color: transparent;
+    position: relative;
+    user-select: none;
+  }
+  .chip:active { transform: scale(.9); }
+  .chip.selected {
+    background: var(--accent-dim);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .chip.completed {
+    background: var(--done-dim);
+    border-color: var(--done);
+    color: var(--done);
+  }
+  .chip.completed::after {
+    content: '';
+    position: absolute;
+    bottom: 4px; right: 4px;
+    width: 6px; height: 6px;
+    background: var(--done);
+    border-radius: 50%;
+  }
+
+  /* ── HW ACTIONS ── */
+  .hw-actions {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .hw-actions button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 11px;
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hw-actions button:active { opacity: .75; }
+  .btn-assign { background: var(--accent); color: #fff; }
+  .btn-clear-hw { background: var(--surface2); color: var(--text2); }
+
+  /* ── ASSIGNED HW STRIP ── */
+  .hw-strip {
+    background: var(--surface2);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .hw-strip.visible { display: block; }
+  .hw-strip-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .hw-strip-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .6px; }
+  .hw-count { font-size: 12px; font-weight: 700; color: var(--warn); }
+
+  .hw-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hw-chip {
+    padding: 4px 10px;
+    background: rgba(255,179,71,.12);
+    border: 1px solid rgba(255,179,71,.35);
+    border-radius: 7px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warn);
+    cursor: pointer;
+    transition: all .15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hw-chip.done-hw {
+    background: var(--done-dim);
+    border-color: var(--done);
+    color: var(--done);
+    text-decoration: line-through;
+    opacity: .7;
+  }
+  .hw-chip:active { transform: scale(.9); }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  .empty h3 { font-size: 18px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+  .empty p { font-size: 14px; line-height: 1.6; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.6);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    width: 100%;
+    max-width: 520px;
+    padding: 24px 24px 40px;
+    transform: translateY(100%);
+    transition: transform .3s cubic-bezier(.4,0,.2,1);
+    border-top: 1px solid var(--border);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-drag { width: 40px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+  .modal-field { margin-bottom: 14px; }
+  .modal-field label { font-size: 12px; font-weight: 600; color: var(--text2); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .modal-field input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .modal-field input:focus { border-color: var(--accent); }
+  .modal-field input::placeholder { color: var(--text3); }
+  .modal-hint { font-size: 12px; color: var(--text3); margin-top: 5px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-btns button {
+    flex: 1;
+    padding: 14px;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    transition: opacity .15s;
+  }
+  .modal-btns button:active { opacity: .75; }
+  .btn-cancel { background: var(--surface2); color: var(--text2); }
+  .btn-create { background: var(--accent); color: #fff; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 30px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 20px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all .25s;
+    pointer-events: none;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <button class="btn-back" id="btn-back" onclick="goBack()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="header-title" id="header-title">HW <span>Tracker</span></div>
+  </div>
+  <button class="btn-add-chapter" id="btn-add" onclick="openModal()">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span id="btn-add-text">Subject</span>
+  </button>
+</div>
+
+<div class="main" id="main">
+  <!-- Content gets rendered here -->
+</div>
+
+<!-- DYNAMIC MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-drag"></div>
+    <div class="modal-title" id="modal-title-text">New Subject</div>
+    
+    <div class="modal-field">
+      <label id="modal-title-label">Title</label>
+      <input type="text" id="m-title" placeholder="e.g. Physics" />
+    </div>
+    
+    <div class="modal-field" id="field-ranges">
+      <label>Question Ranges</label>
+      <input type="text" id="m-ranges" placeholder="e.g. 14-29 or 14-20, 24-29" />
+      <div class="modal-hint">Separate multiple ranges with commas</div>
+    </div>
+    
+    <div class="modal-field" id="field-mins">
+      <label>Minutes per Question</label>
+      <input type="number" id="m-mins" placeholder="e.g. 15" min="1" max="120" value="15" />
+    </div>
+    
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-create" onclick="handleCreate()">Create</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// --- Data Setup & Migration ---
+let subjects = JSON.parse(localStorage.getItem('hw-data') || '[]');
+
+if (subjects.length === 0) {
+  let oldChapters = JSON.parse(localStorage.getItem('hw-chapters') || '[]');
+  if (oldChapters.length > 0) {
+    subjects.push({
+      id: Date.now(),
+      title: 'General Subjects',
+      chapters: oldChapters
+    });
+    save();
+  }
+}
+
+// --- App State & Navigation ---
+let state = { view: 'subjects', subjectId: null };
+
+function save() {
+  localStorage.setItem('hw-data', JSON.stringify(subjects));
+}
+
+function loadLastView() {
+  const last = JSON.parse(localStorage.getItem('hw-last-view'));
+  if (last && last.view === 'chapters') {
+    history.replaceState({ view: 'subjects', subjectId: null }, '', '#subjects');
+    history.pushState(last, '', '#subject-' + last.subjectId);
+    state = last;
+  } else {
+    history.replaceState({ view: 'subjects', subjectId: null }, '', '#subjects');
+    state = { view: 'subjects', subjectId: null };
+  }
+  render();
+}
+
+window.addEventListener('popstate', (e) => {
+  if (e.state) {
+    state = e.state;
+  } else {
+    state = { view: 'subjects', subjectId: null };
+  }
+  localStorage.setItem('hw-last-view', JSON.stringify(state));
+  render();
+});
+
+function goBack() {
+  history.back();
+}
+
+function navToChapters(subjectId) {
+  state = { view: 'chapters', subjectId };
+  localStorage.setItem('hw-last-view', JSON.stringify(state));
+  history.pushState(state, '', '#subject-' + subjectId);
+  render();
+}
+
+// --- Render Logic ---
+function render() {
+  const main = document.getElementById('main');
+  main.innerHTML = ''; 
+
+  if (state.view === 'subjects') {
+    renderSubjectsView(main);
+  } else if (state.view === 'chapters') {
+    renderChaptersView(main);
+  }
+}
+
+function renderSubjectsView(container) {
+  document.getElementById('btn-back').style.display = 'none';
+  document.getElementById('header-title').innerHTML = 'HW <span>Tracker</span>';
+  document.getElementById('btn-add-text').innerText = 'Subject';
+
+  if (subjects.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">📚</div>
+        <h3>No subjects yet</h3>
+        <p>Tap <strong>+ Subject</strong> to start organizing your homework.</p>
+      </div>`;
+    return;
+  }
+
+  subjects.forEach(sub => {
+    const card = document.createElement('div');
+    card.className = 'subject-card';
+    card.onclick = () => navToChapters(sub.id);
+    
+    const chaptersLen = sub.chapters ? sub.chapters.length : 0;
+    
+    card.innerHTML = `
+      <div class="sub-info">
+        <div class="sub-title">${sub.title}</div>
+        <div class="sub-stats">${chaptersLen} Chapter${chaptersLen !== 1 ? 's' : ''}</div>
+      </div>
+      <div class="sub-actions">
+        <button class="btn-icon danger" onclick="event.stopPropagation(); deleteSubject(${sub.id})" title="Delete Subject">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 3h10M4.5 3V2a1 1 0 011-1h2a1 1 0 011 1v1M5.5 6v4M7.5 6v4M2.5 3l.7 8a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="sub-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function renderChaptersView(container) {
+  const subject = subjects.find(s => s.id === state.subjectId);
+  if (!subject) {
+    goBack(); 
+    return;
+  }
+
+  document.getElementById('btn-back').style.display = 'flex';
+  document.getElementById('header-title').innerText = subject.title;
+  document.getElementById('btn-add-text').innerText = 'Chapter';
+
+  if (!subject.chapters || subject.chapters.length === 0) {
+    container.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">📝</div>
+        <h3>No chapters in ${subject.title}</h3>
+        <p>Tap <strong>+ Chapter</strong> to add practice questions.</p>
+      </div>`;
+    return;
+  }
+
+  subject.chapters.forEach(c => {
+    const card = buildChapterCard(c);
+    container.appendChild(card);
+  });
+}
+
+// --- Modal & Creation Logic ---
+function openModal() {
+  const isSub = (state.view === 'subjects');
+  document.getElementById('modal-title-text').innerText = isSub ? 'New Subject' : 'New Chapter';
+  document.getElementById('modal-title-label').innerText = isSub ? 'Subject Name' : 'Chapter Title';
+  document.getElementById('m-title').placeholder = isSub ? 'e.g. Physics' : 'e.g. Kinematics';
+  
+  document.getElementById('field-ranges').style.display = isSub ? 'none' : 'block';
+  document.getElementById('field-mins').style.display = isSub ? 'none' : 'block';
+
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('m-title').focus(), 350);
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function handleOverlayClick(e) {
+  if (e.target === e.currentTarget) closeModal();
+}
+
+function handleCreate() {
+  if (state.view === 'subjects') createSubject();
+  else createChapter();
+}
+
+function createSubject() {
+  const title = document.getElementById('m-title').value.trim();
+  if (!title) { showToast('Enter a subject name'); return; }
+
+  subjects.push({
+    id: Date.now(),
+    title,
+    chapters: []
+  });
+  save();
+  render();
+  closeModal();
+  document.getElementById('m-title').value = '';
+  showToast(`Subject "${title}" added ✓`);
+}
+
+function createChapter() {
+  const title = document.getElementById('m-title').value.trim();
+  const rangesStr = document.getElementById('m-ranges').value.trim();
+  const mins = parseInt(document.getElementById('m-mins').value);
+
+  if (!title) { showToast('Enter a chapter title'); return; }
+  if (!rangesStr) { showToast('Enter at least one question range'); return; }
+  if (!mins || mins < 1) { showToast('Enter minutes per question'); return; }
+
+  const questions = parseRanges(rangesStr);
+  if (!questions) return;
+
+  const subject = subjects.find(s => s.id === state.subjectId);
+  if (!subject) return;
+  if (!subject.chapters) subject.chapters = [];
+
+  subject.chapters.push({
+    id: Date.now(),
+    title,
+    ranges: rangesStr,
+    minsPerQ: mins,
+    questions,
+    selected: [],
+    completed: [],
+    open: true
+  });
+  
+  save();
+  render();
+  closeModal();
+  
+  document.getElementById('m-title').value = '';
+  document.getElementById('m-ranges').value = '';
+  document.getElementById('m-mins').value = '15';
+  showToast(`Chapter "${title}" added ✓`);
+}
+
+function deleteSubject(id) {
+  if (!confirm('Delete this subject and all its chapters?')) return;
+  subjects = subjects.filter(s => s.id !== id);
+  save();
+  render();
+  showToast('Subject deleted');
+}
+
+function deleteChapter(chapId) {
+  if (!confirm('Delete this chapter?')) return;
+  const subject = subjects.find(s => s.id === state.subjectId);
+  if (!subject) return;
+  
+  subject.chapters = subject.chapters.filter(c => c.id !== chapId);
+  save();
+  render();
+  showToast('Chapter deleted');
+}
+
+// --- Chapter Interactions Logic ---
+function toggleOpen(chapId) {
+  const c = getChapter(chapId);
+  if (!c) return;
+  c.open = !c.open;
+  save();
+  const card = document.querySelector(`[data-id="${chapId}"]`);
+  if (card) card.classList.toggle('open', c.open);
+}
+
+function toggleQ(chapId, qNum) {
+  const c = getChapter(chapId);
+  if (!c) return;
+  if (!c.selected.includes(qNum)) {
+    showToast('Assign this question as HW first');
+    return;
+  }
+  if (c.completed.includes(qNum)) {
+    c.completed = c.completed.filter(q => q !== qNum);
+  } else {
+    c.completed.push(qNum);
+  }
+  save();
+  updateChapterUI(c);
+}
+
+function toggleSelectQ(chapId, qNum) {
+  const c = getChapter(chapId);
+  if (!c) return;
+  if (c.selected.includes(qNum)) {
+    c.selected = c.selected.filter(q => q !== qNum);
+    c.completed = c.completed.filter(q => q !== qNum);
+  } else {
+    c.selected.push(qNum);
+  }
+  save();
+  updateChapterUI(c);
+}
+
+function assignHW(chapId) {
+  const c = getChapter(chapId);
+  if (!c) return;
+  const selected = [...document.querySelectorAll(`[data-cid="${chapId}"] .chip.selecting`)].map(el => parseInt(el.dataset.q));
+  if (selected.length === 0) {
+    showToast('Select questions first by tapping them');
+    return;
+  }
+  selected.forEach(q => { if (!c.selected.includes(q)) c.selected.push(q); });
+  save();
+  updateChapterUI(c);
+  showToast(`${selected.length} question${selected.length>1?'s':''} assigned as HW`);
+}
+
+function clearHW(chapId) {
+  const c = getChapter(chapId);
+  if (!c) return;
+  c.selected = [];
+  c.completed = [];
+  save();
+  updateChapterUI(c);
+  showToast('HW cleared');
+}
+
+function getChapter(chapId) {
+  const subject = subjects.find(s => s.id === state.subjectId);
+  if (!subject || !subject.chapters) return null;
+  return subject.chapters.find(c => c.id === chapId);
+}
+
+// --- Chapter Card UI ---
+function buildChapterCard(c) {
+  const div = document.createElement('div');
+  div.className = 'chapter-card' + (c.open ? ' open' : '') + (c.selected.length ? ' has-selection' : '');
+  div.dataset.id = c.id;
+  div.innerHTML = cardHTML(c);
+  return div;
+}
+
+function cardHTML(c) {
+  const total = c.questions.length;
+  const hwCount = c.selected.length;
+  const doneCount = c.completed.length;
+  const totalHWMins = hwCount * c.minsPerQ;
+  const doneMins = doneCount * c.minsPerQ;
+  const remMins = Math.max(0, totalHWMins - doneMins);
+  const pct = hwCount > 0 ? Math.round(doneCount / hwCount * 100) : 0;
+
+  const chipsHTML = c.questions.map(q => {
+    const isSel = c.selected.includes(q);
+    const isDone = c.completed.includes(q);
+    let cls = 'chip';
+    if (isDone) cls += ' completed';
+    else if (isSel) cls += ' selected';
+    return `<div class="${cls}" data-q="${q}" data-cid="${c.id}"
+      onclick="chipClick(${c.id}, ${q}, event)">${q}</div>`;
+  }).join('');
+
+  const hwChipsHTML = c.selected.length ? c.selected.sort((a,b)=>a-b).map(q => {
+    const isDone = c.completed.includes(q);
+    return `<div class="hw-chip ${isDone ? 'done-hw' : ''}"
+      onclick="toggleQ(${c.id}, ${q})" title="Tap to mark done">${q}</div>`;
+  }).join('') : '';
+
+  return `
+    <div class="chapter-header" onclick="toggleOpen(${c.id})">
+      <div class="chapter-meta">
+        <div class="chapter-label">Chapter</div>
+        <div class="chapter-name">${c.title}</div>
+        <div class="chapter-subtitle">${total} questions · ${c.minsPerQ} min each${hwCount ? ` · HW: ${hwCount} q` : ''}</div>
+      </div>
+      <div class="chapter-right">
+        <button class="btn-icon danger" onclick="event.stopPropagation(); deleteChapter(${c.id})" title="Delete">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 3h10M4.5 3V2a1 1 0 011-1h2a1 1 0 011 1v1M5.5 6v4M7.5 6v4M2.5 3l.7 8a1 1 0 001 .9h4.6a1 1 0 001-.9l.7-8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="chevron">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+    ${hwCount > 0 ? `
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" style="width:${pct}%"></div>
+    </div>` : ''}
+    <div class="chapter-body">
+      <div class="chapter-body-inner">
+        ${hwCount > 0 ? `
+        <div class="stats-row">
+          <div class="stat-pill accent">
+            <div class="val">${fmtTime(totalHWMins)}</div>
+            <div class="lbl">Total</div>
+          </div>
+          <div class="stat-pill done">
+            <div class="val">${fmtTime(doneMins)}</div>
+            <div class="lbl">Done</div>
+          </div>
+          <div class="stat-pill warn">
+            <div class="val">${fmtTime(remMins)}</div>
+            <div class="lbl">Left</div>
+          </div>
+        </div>` : ''}
+
+        <div class="hw-strip ${hwCount ? 'visible' : ''}">
+          <div class="hw-strip-top">
+            <div class="hw-strip-title">📋 HW Questions</div>
+            <div class="hw-count">${doneCount}/${hwCount} done</div>
+          </div>
+          <div class="hw-chips">${hwChipsHTML}</div>
+        </div>
+
+        <div class="hw-actions">
+          <button class="btn-assign" onclick="openSelectMode(${c.id})">+ Assign HW</button>
+          ${hwCount ? `<button class="btn-clear-hw" onclick="clearHW(${c.id})">Clear HW</button>` : ''}
+        </div>
+
+        <div class="section-lbl">All Questions</div>
+        <div class="chips-grid" data-cid="${c.id}">
+          ${chipsHTML}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// --- Selection Logic ---
+let selectingChapter = null;
+let tempSelected = new Set();
+
+function openSelectMode(chapId) {
+  selectingChapter = chapId;
+  tempSelected = new Set();
+  showToast('Tap questions to select, then tap Assign');
+}
+
+function chipClick(chapId, qNum, e) {
+  e.stopPropagation();
+  const c = getChapter(chapId);
+  if (!c) return;
+
+  if (c.selected.includes(qNum)) {
+    toggleQ(chapId, qNum);
+    return;
+  }
+
+  const chip = e.currentTarget;
+  if (chip.classList.contains('selecting')) {
+    chip.classList.remove('selecting');
+    tempSelected.delete(qNum);
+  } else {
+    chip.classList.add('selecting');
+    tempSelected.add(qNum);
+  }
+  updateAssignBtn(chapId);
+}
+
+function updateAssignBtn(chapId) {
+  const card = document.querySelector(`[data-id="${chapId}"]`);
+  if (!card) return;
+  const assignBtn = card.querySelector('.btn-assign');
+  const cnt = tempSelected.size;
+  if (cnt > 0) {
+    assignBtn.textContent = `Assign ${cnt} Question${cnt>1?'s':''} as HW`;
+    assignBtn.onclick = () => confirmAssign(chapId);
+  } else {
+    assignBtn.textContent = '+ Assign HW';
+    assignBtn.onclick = () => openSelectMode(chapId);
+  }
+}
+
+function confirmAssign(chapId) {
+  const c = getChapter(chapId);
+  if (!c) return;
+  tempSelected.forEach(q => { if (!c.selected.includes(q)) c.selected.push(q); });
+  tempSelected = new Set();
+  selectingChapter = null;
+  save();
+  updateChapterUI(c);
+  showToast(`HW assigned ✓`);
+}
+
+function updateChapterUI(c) {
+  const card = document.querySelector(`[data-id="${c.id}"]`);
+  if (!card) return;
+  const wasOpen = card.classList.contains('open');
+  card.innerHTML = cardHTML(c);
+  card.className = 'chapter-card' + (wasOpen ? ' open' : '') + (c.selected.length ? ' has-selection' : '');
+}
+
+// --- Utils ---
+function parseRanges(str) {
+  const parts = str.split(',').map(s => s.trim()).filter(Boolean);
+  const nums = new Set();
+  for (const p of parts) {
+    const m = p.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if (m) {
+      const a = parseInt(m[1]), b = parseInt(m[2]);
+      if (a > b) { showToast('Range start must be ≤ end'); return null; }
+      if (b - a > 200) { showToast('Range too large (max 200 per range)'); return null; }
+      for (let i = a; i <= b; i++) nums.add(i);
+    } else if (/^\d+$/.test(p)) {
+      nums.add(parseInt(p));
+    } else {
+      showToast(`Invalid range: "${p}"`); return null;
+    }
+  }
+  return [...nums].sort((a,b) => a-b);
+}
+
+function fmtTime(mins) {
+  if (mins === 0) return '0m';
+  const h = Math.floor(mins / 60), m = mins % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Styles for selecting
+const style = document.createElement('style');
+style.textContent = `.chip.selecting { background: rgba(255,179,71,.15); border-color: var(--warn); color: var(--warn); }`;
+document.head.appendChild(style);
+
+// Init App
+loadLastView();
+
+// --- PWA Service Worker Registration ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => {
+        console.log('Service Worker Registered Successfully! Scope: ', reg.scope);
+      })
+      .catch(err => {
+        console.error('Service Worker Registration Failed: ', err);
+      });
+  });
+}
+</script>
+</body>
+</html>
