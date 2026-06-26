@@ -1,5 +1,5 @@
 // Update the version string below to force the app to cache new files and delete the old cache
-const CACHE_VERSION = 'hw-tracker-v1.0.0';
+const CACHE_VERSION = 'hw-tracker-v1.0.1';
 
 // List of core files to cache for offline availability
 const ASSETS_TO_CACHE = [
