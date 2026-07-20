@@ -814,6 +814,7 @@ function cardHTML(c) {
   const totalHWMins = hwCount * c.minsPerQ;
   const doneMins = doneCount * c.minsPerQ;
   const remMins = Math.max(0, totalHWMins - doneMins);
+  const remQ = Math.max(0, hwCount - doneCount);
   const pct = hwCount > 0 ? Math.round(doneCount / hwCount * 100) : 0;
 
   const chipsHTML = c.questions.map(q => {
@@ -866,7 +867,11 @@ function cardHTML(c) {
           </div>
           <div class="stat-pill warn">
             <div class="val">${fmtTime(remMins)}</div>
-            <div class="lbl">Left</div>
+            <div class="lbl">Time Left</div>
+          </div>
+          <div class="stat-pill warn">
+            <div class="val">${remQ}</div>
+            <div class="lbl">Q Left</div>
           </div>
         </div>` : ''}
 
